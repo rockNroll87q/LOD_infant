@@ -1,10 +1,10 @@
 #!/bin/bash
 
 # Script to obtain the GT from intantSurfer_GT.sh.
-# To run on the grid with:
+# To run on the hpc grid or local pc with:
 
 # $ cd '/analyse/Project0235/segmentator/data/ABCD/src/'
-# $ bash ./intantSurfer_GT.sh
+# $ bash ./infantSurfer_GT.sh
 
 # See '/analyse/Project0235/inference/data/glasgow/3T/src/fs_to_mrbrains.py'
 
@@ -14,15 +14,19 @@ export OUT_DIR="/analyse/Project0235/segmentator/data/ABCD/GT/"
 export LOGS_DIR="/analyse/Project0235/segmentator/data/ABCD/logs/infantSurfer_GT_output/"
 export OUT_IDENTIFIER="iS_7classes.nii.gz"
 export OUT_IDENTIFIER_AA="iS_a+a_7classes.nii.gz"
-export TMP_FOLDER=$OUT_DIR"_tmp_infantSurfer/"          # Inside the OUT_DIR: runnable on multiple machine
+export TMP_FOLDER=$OUT_DIR"_tmp_infantSurfer_MS/"          # Inside the OUT_DIR: runnable on multiple machine
 export FIND_AGE="/analyse/Project0235/segmentator/data/ABCD/src/find_age.py"
-export PYTHON_RUN=python3
-PARALLEL=parallel #"/analyse/Project0204/packages/parallel/parallel-20191222/src/parallel"
+if command -v python3 &> /dev/null; then
+    export PYTHON_RUN=python3 
+else
+    export PYTHON_RUN=/home/micheles/anaconda3/bin/python3.8
+fi
+PARALLEL="/analyse/Project0204/packages/parallel/parallel-20191222/src/parallel"
 
-N_THREADS=5
+N_THREADS=3
 
 # change FS local variable (output dir)
-export SUBJECTS_DIR=$TMP_FOLDER
+# export SUBJECTS_DIR=$TMP_FOLDER
 
 # Create out and tmp folder if they do not exist
 if [ ! -d $OUT_DIR ]; then
@@ -65,23 +69,43 @@ gt_estimation_function(){
             # Copy T1w in the tmp folder
             cp $1 $I_OUT_TMP_FOLDER"/mprage.nii.gz"
 
-            # Run FS command to obtain everything
+            # Find the age of the participant
             AGE=$($PYTHON_RUN $FIND_AGE --subj_id $1)
-            docker run --rm -i \
-                -v "$TMP_FOLDER:/data/" \
-                --env SUBJECTS_DIR=/data/ \
-                dockerinfant:latest \
-                infant_recon_all --s $I_SUBJ_FILENAME --age $AGE > $LOGS_DIR$I_SUBJ_FILENAME"_iS_out_log.txt"
 
-            # Keep these files: 'aseg.mgz' back to native space
-            mri_vol2vol --mov $I_OUT_TMP_FOLDER"work/"$I_SUBJ_FILENAME"/mri/aseg.mgz" --targ $I_OUT_TMP_FOLDER"mprage.nii.gz" --regheader --o $I_SUBJ_OUT_DIR"iS_aseg_NS.mgz" --no-save-reg --nearest > $I_OUT_TMP_FOLDER"conv_aseg.txt"
+            # Check if "docker" is available
+            if command -v singularity &> /dev/null; then
+                if [[ ! "$HOSTNAME" = *"compute"* ]]; then      # If not a hpc1.compute-* node
+                    singularity exec --cleanenv --nv --no-home \
+                        -B $TMP_FOLDER:/data/ \
+                        --env SUBJECTS_DIR=/data/ \
+                        --env APPEND_PATH=/usr/local/fsl/bin \
+                        /analyse/Project0235/segmentator/demo/docker_infant/freesurfer-infant-20200205.simg \
+                        infant_recon_all --s $I_SUBJ_FILENAME --age $AGE > $LOGS_DIR$I_SUBJ_FILENAME"_iS_out_log.txt"
+                else                                            # hpc1.compute-* node
+                    singularity exec --cleanenv --no-home \
+                        -B $TMP_FOLDER:/data/ \
+                        /analyse/Project0235/segmentator/demo/docker_infant/freesurfer-infant-20200205_hcp1 \
+                        infant_recon_all --s $I_SUBJ_FILENAME --age $AGE > $LOGS_DIR$I_SUBJ_FILENAME"_iS_out_log.txt"
+                fi
+            else
+                return "singularity not available"
+            fi
 
-            # Convert 'aseg_NS.mgz' to 'FS_7classes.nii.gz'
-            $PYTHON_RUN -W ignore "/analyse/Project0235/segmentator/src/utils/fs_to_mrbrains.py" --path_in=$I_SUBJ_OUT_DIR"iS_aseg_NS.mgz" --path_out=$2 --conversion="aseg_to_mrbr" > $I_OUT_TMP_FOLDER"iS_7classes.txt"
-                        
+            # Check if the output is correct
+            OUT_INFANT_SF=$I_OUT_TMP_FOLDER"work/"$I_SUBJ_FILENAME"/mri/aseg.mgz"
+            if [ -f $OUT_INFANT_SF ]; then
+                # Keep these files: 'aseg.mgz' back to native space
+                mri_vol2vol --mov $OUT_INFANT_SF --targ $I_OUT_TMP_FOLDER"mprage.nii.gz" --regheader --o $I_SUBJ_OUT_DIR"iS_aseg_NS.mgz" --no-save-reg --nearest > $I_OUT_TMP_FOLDER"conv_aseg.txt"
+
+                # Convert 'aseg_NS.mgz' to 'iS_7classes.nii.gz'
+                $PYTHON_RUN -W ignore "/analyse/Project0235/segmentator/src/utils/fs_to_mrbrains.py" --path_in=$I_SUBJ_OUT_DIR"iS_aseg_NS.mgz" --path_out=$2 --conversion="aseg_to_mrbr" > $I_OUT_TMP_FOLDER"iS_7classes.txt"
+            else
+                echo "Error with "$I_SUBJ_FILENAME
+            fi
+
             # Delete tmp files
             # rm -r $I_OUT_TMP_FOLDER               # Docker prevent to delete the folder
-            echo $[$SECONDS/60/60]"-hours"
+            echo $[$SECONDS/60]"-minutes"
                 
         fi
     fi
@@ -106,7 +130,7 @@ grab_and_run_function(){
 export -f grab_and_run_function
 
 # $PARALLEL --jobs $N_THREADS "grab_and_run_function {}" ::: $SUBJ_NII_DIR*
-find $SUBJ_NII_DIR -type f -name "*.nii.gz" | parallel --jobs $N_THREADS "grab_and_run_function {}"
+find $SUBJ_NII_DIR -type f -name "*.nii.gz" | $PARALLEL --jobs $N_THREADS "grab_and_run_function {}"
 # find /mnt/DATA/dataset/ABCD_v50/T1w/ -type f -name "*.nii.gz" | parallel --jobs 2 "sleep 1;echo {}"
 
 echo "ALL DONE"
@@ -118,8 +142,18 @@ echo "ALL DONE"
 
 
 
+# Need to add:
+    # SINGULARITYENV_PREPEND_PATH=/usr/local/fsl/bin/ 
+# and remove "--cleanenv"
+# If version is older than 4.x
 
-
+                # docker run --rm -it \
+                #     --mount type=bind,source=/analyse/Project0235/_tmp_infantSurfer_MS/,target=/data \
+                #     --env SUBJECTS_DIR=/data/ \
+                #     ubuntu:latest \
+                #     rocknroll87q/dockerinfant:latest \
+                #     infant_recon_all --s $I_SUBJ_FILENAME --age $AGE > $LOGS_DIR$I_SUBJ_FILENAME"_iS_out_log.txt"
+                #     -v "/home/micheles/Desktop/:/data/" \
 
 ## Example
 # A=/mnt/DATA/dataset/ABCD_v50/T1w/ABCDv5.0_NDARINVZZZP87KR_baselineYear1Arm1_ABCD-MPROC-T1_20170804123.nii.gz
