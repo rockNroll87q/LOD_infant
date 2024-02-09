@@ -77,7 +77,37 @@ class TrainConfig(BaseModel):
         else:
             raise ValueError('Unknown optimizer.')
 
+class FinetuningConfig(BaseModel):
+    #infant: bool = Field(False, title='Whether enable running infant brain segmentation')
+    lr: PositiveFloat = Field(0.0005, title="learning rate")
+    optimizer: str = Field('Adam', title="optimizer, can be either a accepted keras optimizer string, or an optimizer object")
+    loss: str = Field('per_channel_dice_loss', title="loss. See `LOD_Brain.model.losses.losses_dict` for a list on available losses")
+    ft_loss: str = Field('categorical_crossentropy', title="loss used during finetuning")
+    batch_size: PositiveInt = Field(1, title="batch size")
+    epochs: PositiveInt = Field(50, title="number of epochs for the base model")
+    epochs_ft: PositiveInt = Field(20, title="number of epochs for the fine-tunings. `coarse_to_fine` and `fine_tuning` must be enabled")
+    train_size: PositiveInt = Field(None, title="Number of training samples")
+    validation_steps: PositiveInt = Field(10, title="Number of steps in validation")
+    validation_freq: PositiveInt = Field(1, title="Specifies how many training epochs to run before a new validation run is performed")
+    weights_path: str = Field('', title="Load pretrained model. `coarse_to_fine` must be disable, and you must ensure that the model is correct")
+    coarse_to_fine: bool = Field(True, title="Whether enable a coase-to-fine training")
+    fine_tuning: bool = Field(False, title="Whether enable the finetuning in training (means the coarse will be unfreezed and fine-tuned)")
+    start_level: PositiveInt = Field(1, title="start level of training in which the finetuning starts")
+    exp_path: str = Field('', title="Private: experiment path")
+    refinement: bool = Field(False, title="Enable a final refinement")
+    ref_loss: str = Field('categorical_crossentropy', title="Loss used during refinement")
+    ref_lr: PositiveFloat = Field(1e-5, title="refinement lr")
+    ref_epochs: PositiveInt = Field(10, title="refinement epochs")
+    ref_unfreeze: bool = Field(False, title="unfreeze or not coarse levels while refinement")
+    test_best_model: bool = Field(True, title="test the best model (True) or the last (False)")
+    save_train_best_model_only: bool = Field(True, title="in training, store only the best model (True) or the last (False)")
 
+    @property
+    def optimizer_obj(cls):
+        if cls.optimizer == 'Adam':
+            return tf.keras.optimizers.Adam(lr=cls.lr, beta_1=0.9, beta_2=0.999)
+        else:
+            raise ValueError('Unknown optimizer.')
 class AugmentConfig(BaseModel):
     augmentation: bool = Field(True, title="use or not data augmentation")
     prob_overall: float = Field(0.9, title="overall probability to apply data augmentation (training ONLY)")
@@ -128,6 +158,7 @@ class Config(BaseModel):
     data: DataConfig = Field(DataConfig(), title="Data configurations")
     training: TrainConfig = Field(TrainConfig(), title="Training configurations")
     augment: AugmentConfig = Field(AugmentConfig(), title="Augmentation configurations")
+    finetuning: FinetuningConfig = Field(FinetuningConfig(), title="Finetuning configurations")
 
 
 def get_help(schema, mother=''):

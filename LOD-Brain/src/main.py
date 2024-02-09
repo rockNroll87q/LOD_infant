@@ -61,26 +61,28 @@ def _process_system_args():
 
 
 def main():
+    
     # Initialize a new wandb run
-    wandb.init(entity="LOD_Brain", project="multisite_phase3")         # multisite_phase2    ablation_study    synthseg_trainings
+    wandb.init(entity="brain-imaging-and-artificial-intelligence-research-lab", project="LOD_infant")
+    #wandb.init(entity="LOD_Infant", project="multisite_phase3")         # multisite_phase2    ablation_study    synthseg_trainings
     
     # Config is a variable that holds and saves hyperparameters and inputs
-    logger.info(f"Updating confing from argparse: {_args_system}")
+    logger.info(f"Updating config from argparse: {_args_system}")
     config = Config(**_args_system)
-    wandb.run.config.update(config.dict(), allow_val_change=True)
     
+    wandb.run.config.update(config.dict(), allow_val_change=True)        
     wandb.run.name = f'{datetime.now().strftime("%m%d.%H%M%S")}_lv{config.network.num_levels}_' \
-                     f'{"c2f_" if config.training.coarse_to_fine else ""}id{wandb.run.id}'
+                    f'{"c2f_" if config.finetuning.coarse_to_fine else ""}id{wandb.run.id}'
     wandb.run.save()
     config.exp_name = wandb.run.name if wandb.run.name else wandb.run.id
     tf.random.set_seed(config.seed)
     np.random.seed(config.seed)
 
-    config.training.exp_path = Path(wandb.run.dir)
-    with open(config.training.exp_path.parent / 'config.yaml', 'w') as f:
+    config.finetuning.exp_path = Path(wandb.run.dir)
+    with open(config.finetuning.exp_path.parent / 'config.yaml', 'w') as f:
         yaml.dump(config.dict(), f, sort_keys=False)
     # logger file handler
-    logger.add(opj(config.training.exp_path.as_posix(), config.exp_name + '.log'))
+    logger.add(opj(config.finetuning.exp_path.as_posix(), config.exp_name + '.log'))
     logger.info(f"Config: {config}")
 
     # Find a GPU available and set others not visible
@@ -92,7 +94,7 @@ def main():
     # Retrieve all the volume pathways from the csv and other attributes
     logger.info("\n\n\n******** Dataset preparation ********")
     dataset = dataset_manager.prepareDataset(config)
-    config.training.train_size = len(dataset['X_train_paths'])
+    config.finetuning.train_size = len(dataset['X_train_paths'])
     
     # Create TF datasets for train and valid sets
     ds_train, ds_valid = dataset_manager.TFDatasetGenerator(config, dataset)
@@ -111,7 +113,7 @@ def main():
         model = train(config, ds_train, ds_valid, dataset['class_weights'])
 
     # Log trained model info
-    out_dir = config.training.exp_path.as_posix()
+    out_dir = config.finetuning.exp_path.as_posix()
     tf.keras.utils.plot_model(model, to_file=opj(out_dir, 'model.png'), show_shapes=True)
     logger.info(f"Model number of parameters: {model.count_params()}")
     wandb.log({"model_count_params": model.count_params()})
@@ -121,8 +123,3 @@ def main():
     test_model(model, ds_valid, dataset, config=config, \
             path_out_folder=out_dir, \
             wand=True, save_out_volumes=True)
-
-
-if __name__ == '__main__':
-    _process_system_args()
-    main()
