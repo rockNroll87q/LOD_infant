@@ -104,8 +104,6 @@ class AugmentConfig(BaseModel):
     prob_bias: float = Field(0.0, title="probability to apply 'BiasNoiseAugment'")
 
     z_score_volume: bool = Field(False, title="z-score T1w volume after augmentation")
-    augmentation_AF: bool = Field(False, title="apply any augmentation available")
-
 
 class DataConfig(BaseModel):
     Path_in_data: str = Field('/LOD_Brain/data/', title="root folder")

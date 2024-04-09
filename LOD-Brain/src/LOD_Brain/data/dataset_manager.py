@@ -304,11 +304,8 @@ def TFDatasetGenerator(config: Config, dataset: dict):
 
         return tf_dataset
 
-    # Call the function with data augmentation pipeline
-    if config.augment.augmentation_AF:
-        augm_transform = augmentation.get_augm_transforms_AF(dataset['inhomogeneity_volume'], config)
-    else:
-        augm_transform = augmentation.get_augm_transforms(dataset['inhomogeneity_volume'], config)
+
+    augm_transform = augmentation.get_augm_transforms(dataset['inhomogeneity_volume'], config)
 
     def tf_augment(x, y):
         """ 
