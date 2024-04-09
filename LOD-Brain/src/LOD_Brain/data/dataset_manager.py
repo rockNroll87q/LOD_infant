@@ -207,7 +207,7 @@ def prepareDataset(config: Config):
     return dataset
 
 
-def TFDatasetGenerator(config: Config, dataset: dict):
+def TFDatasetGenerator(config: Config, dataset: dict, augmenter: augmentation.LODInfantAugmenter):
     """
     Manage the Dataset for TF2.x training.
     It creates the datasets type for training and validation sets.
@@ -305,8 +305,6 @@ def TFDatasetGenerator(config: Config, dataset: dict):
         return tf_dataset
 
 
-    augm_transform = augmentation.get_augm_transforms(dataset['inhomogeneity_volume'], config)
-
     def tf_augment(x, y):
         """ 
         Wrapper to call data augmentation function.
@@ -317,7 +315,7 @@ def TFDatasetGenerator(config: Config, dataset: dict):
         """
 
         # Apply data augmentation
-        transformed = augm_transform(image=x[:, :, :, 0],
+        transformed = augmenter.augment(image=x[:, :, :, 0],
                                      mask=np.uint8(np.argmax(y, axis=-1)))
         
         # Reshape output as needed
@@ -328,10 +326,13 @@ def TFDatasetGenerator(config: Config, dataset: dict):
             x_out = stats.zscore(x_out, axis=None)          # z-score the volume
 
         return x_out, y_out
+    
+    if config.augment.augmentation and augmenter is None:
+        logger.warning(f'--augment.augmentation is True, but passed Augmenter is None. Is that right?')
 
     ## Create generator for the training set
     ds_train = createDatasetTF(dataset['X_train_paths'], dataset['Y_train_paths'])
-    if config.augment.augmentation:
+    if config.augment.augmentation and augmenter is not None:
         ds_train = ds_train.map(map_func=lambda x, y: tf.numpy_function(tf_augment,
                                                                         inp=[x, y],
                                                                         Tout=[tf.float32, tf.uint8]),
