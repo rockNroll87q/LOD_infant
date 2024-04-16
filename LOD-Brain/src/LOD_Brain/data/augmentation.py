@@ -49,7 +49,7 @@ def get_augm_transforms(inho_vol, augment: LODAugmentConfig, volume_size: int = 
                                    interpolation = 4,
                                    p = augment.prob_resi),
             augmentation.RotationAugment(p = augment.prob_rota),
-            augmentation.TranslationAugment(p = augment.prob_tran),
+            augmentation.FastTranslationAugment(p = augment.prob_tran),
         ], p = augment.prob_geom),
 
         # Color transformations
@@ -72,7 +72,7 @@ def get_augm_transforms(inho_vol, augment: LODAugmentConfig, volume_size: int = 
             augmentation.SliceRepetitionNeckNoiseAugment(p = augment.prob_neck),
             augmentation.ContrastNoiseAugment(p = augment.prob_cont),
             augmentation.SliceSpacingNoiseAugment(p = augment.prob_slic),
-            augmentation.BiasNoiseAugment(p = augment.prob_bias),    
+            augmentation.FastBiasNoiseAugment(p = augment.prob_bias),    
         ], p = augment.prob_colo),
 
     ], p = augment.prob_overall)
