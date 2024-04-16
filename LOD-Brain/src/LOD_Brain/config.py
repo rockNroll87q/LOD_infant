@@ -78,8 +78,7 @@ class TrainConfig(BaseModel):
             raise ValueError('Unknown optimizer.')
 
 class LODAugmentConfig(AugmentConfig):
-    prob_grid: float = Field(1.0, title="probability to apply 'GridDistortion'")
-    prob_resi: float = Field(0.0, title="probability to apply 'RandomResizedCrop'")
+    prob_grid: float = Field(1.0, title="probability to apply 'GridDistortion'") # Apply with prob default 1
     z_score_volume: bool = Field(False, title="z-score T1w volume after augmentation")
 
 class DataConfig(BaseModel):
