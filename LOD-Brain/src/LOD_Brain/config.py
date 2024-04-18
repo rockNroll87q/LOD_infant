@@ -15,7 +15,7 @@ from typing import List
 from pydantic import BaseModel, validator, Field, PositiveInt, PositiveFloat
 import tensorflow as tf
 from LOD_Brain.model.losses import losses_dict
-
+from brain.utilities.config import AugmentConfig
 
 class NetConfig(BaseModel):
     num_classes: PositiveInt = Field(7, title="number of classes")
@@ -77,35 +77,9 @@ class TrainConfig(BaseModel):
         else:
             raise ValueError('Unknown optimizer.')
 
-
-class AugmentConfig(BaseModel):
-    augmentation: bool = Field(True, title="use or not data augmentation")
-    prob_overall: float = Field(0.9, title="overall probability to apply data augmentation (training ONLY)")
-
-    prob_flip: float = Field(0.5, title="probability to apply 'VerticalFlip'")
-    prob_inho: float = Field(1.0, title="probability to apply 'InhomogeneityNoiseAugment'")
-
-    prob_geom: float = Field(1.0, title="probability to apply a geometric transformation (one of the following)")
-    prob_grid: float = Field(1.0, title="probability to apply 'GridDistortion'")
-    prob_resi: float = Field(0.0, title="probability to apply 'RandomResizedCrop'")
-    prob_rota: float = Field(0.0, title="probability to apply 'RotationAugment'")
-    prob_tran: float = Field(0.0, title="probability to apply 'TranslationAugment'")
-
-    prob_colo: float = Field(1.0, title="probability to apply a color transformation (one of the following)")
-    prob_blur: float = Field(1.0, title="probability to apply 'Blur'")
-    prob_down: float = Field(1.0, title="probability to apply 'Downscale'")
-    prob_salt: float = Field(1.0, title="probability to apply 'SaltAndPepperNoiseAugment'")
-    prob_gaus: float = Field(1.0, title="probability to apply 'GaussianNoiseAugment'")
-    prob_ghos: float = Field(1.0, title="probability to apply 'GhostingAugment'")
-    prob_gamm: float = Field(1.0, title="probability to apply 'GammaNoiseAugment'")
-    prob_neck: float = Field(0.0, title="probability to apply 'SliceRepetitionNeckNoiseAugment'")
-    prob_cont: float = Field(1.0, title="probability to apply 'ContrastNoiseAugment'")
-    prob_slic: float = Field(1.0, title="probability to apply 'SliceSpacingNoiseAugment'")
-    prob_bias: float = Field(0.0, title="probability to apply 'BiasNoiseAugment'")
-
+class LODAugmentConfig(AugmentConfig):
+    prob_grid: float = Field(1.0, title="probability to apply 'GridDistortion'") # Apply with prob default 1
     z_score_volume: bool = Field(False, title="z-score T1w volume after augmentation")
-    augmentation_AF: bool = Field(False, title="apply any augmentation available")
-
 
 class DataConfig(BaseModel):
     Path_in_data: str = Field('/LOD_Brain/data/', title="root folder")
@@ -127,7 +101,7 @@ class Config(BaseModel):
     network: NetConfig = Field(NetConfig(), title="Network configurations")
     data: DataConfig = Field(DataConfig(), title="Data configurations")
     training: TrainConfig = Field(TrainConfig(), title="Training configurations")
-    augment: AugmentConfig = Field(AugmentConfig(), title="Augmentation configurations")
+    augment: LODAugmentConfig = Field(LODAugmentConfig(), title="Augmentation configurations")
 
 
 def get_help(schema, mother=''):

@@ -25,10 +25,9 @@ import os
 from os.path import join as opj
 import sys
 import wandb
-
+from LOD_Brain.data.augmentation import LODInfantAugmenter
 
 _args_system = {}
-
 
 def _process_system_args():
     global _args_system
@@ -93,9 +92,11 @@ def main():
     logger.info("\n\n\n******** Dataset preparation ********")
     dataset = dataset_manager.prepareDataset(config)
     config.training.train_size = len(dataset['X_train_paths'])
+
+    augmenter = LODInfantAugmenter.get_augmenter(dataset['inhomogeneity_volume'], config.augment)
     
     # Create TF datasets for train and valid sets
-    ds_train, ds_valid = dataset_manager.TFDatasetGenerator(config, dataset)
+    ds_train, ds_valid = dataset_manager.TFDatasetGenerator(config, dataset, augmenter)
 
     # Training
     logger.info("\n\n\n******** Training ********")
