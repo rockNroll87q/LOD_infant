@@ -313,11 +313,19 @@ def TFDatasetGenerator(config: Config, dataset: dict, augmenter: augmentation.LO
         :param y: seg numpy array of shape [x, y, z, n_classes]
         :return x_out, y_out: augmented (t1, mask) couple
         """
+        geom_transformed = augmenter.geometric_augmentation(image = x[:, :, :, 0],
+                                                            mask=np.uint8(np.argmax(y, axis=-1)))
 
+
+        transformed = augmenter.intensity_augmentation(image=geom_transformed['image'],
+                                                       mask=geom_transformed['mask'])
         # Apply data augmentation
-        transformed = augmenter.augment(image=x[:, :, :, 0],
-                                     mask=np.uint8(np.argmax(y, axis=-1)))
+        # transformed = augmenter.augment(image=x[:, :, :, 0],
+        #                              mask=np.uint8(np.argmax(y, axis=-1)))
         
+        geom_min = geom_transformed['image'].min()
+        transformed['image'][geom_transformed['image'] == geom_min] = geom_min
+
         # Reshape output as needed
         x_out = transformed['image'].reshape(x.shape)
         y_out = volume_manager.to_categorical_tensor(transformed['mask'], y.shape[-1]).astype(dtype='uint8')
