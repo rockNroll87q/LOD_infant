@@ -136,7 +136,7 @@ def test_model(model, ds_dataset, dataset, config: Config, path_out_folder, wand
             predict_and_save_out_volume(model, test_data, out_dir, save_prob_map=False)
 
     # Save csv for future analyses
-    df_results.to_csv(opj(config.training.exp_path.as_posix(), 'results_valid.csv'), index=False)
+    df_results.to_csv(opj(config.finetuning.exp_path.as_posix(), 'results_valid.csv'), index=False)
 
     # Create one plot for every condition
     def plot_metric_hue(csv, metric=None, hue='all metrics', save=True):
@@ -152,7 +152,7 @@ def test_model(model, ds_dataset, dataset, config: Config, path_out_folder, wand
         plt.xlabel('')
         plt.show()
         if save:
-            plt.savefig(opj(config.training.exp_path.as_posix(), title.replace(' ','_') + '.pdf'))
+            plt.savefig(opj(config.finetuning.exp_path.as_posix(), title.replace(' ','_') + '.pdf'))
         if wand:
             wandb.log({title: wandb.Image(plt)})
         plt.close()

@@ -20,6 +20,7 @@ from wandb.keras import WandbCallback
 import wandb
 from loguru import logger
 from LOD_Brain.python_utils import format_prediction_into_gif
+from pathlib import Path
 
 
 def train(config: Config, ds_train, ds_val, class_weights, wand=True):
@@ -125,7 +126,140 @@ def train(config: Config, ds_train, ds_val, class_weights, wand=True):
 
         return model
 
+def finetune(config: Config, ds_train, ds_val, class_weights, wand=True):
+    """
+    Performs a finetuning following the configurations
+    :param config: config object
+    :param ds_train: tf.data
+    :param ds_val: tf.data
+    :param class_weights: class weights to feed the fit function
+    :return trained tf model
+    """
 
+    # Create checkpoint folder
+    #config.finetuning.exp_path = Path(wandb.run.dir)
+    (config.finetuning.exp_path / "checkpoints").mkdir(parents=True, exist_ok=True)
+    if config.finetuning.coarse_to_fine and config.network.num_levels > 1:
+        logger.info(f"Training coarse to fine with {config.network.num_levels} step")
+        final_size = config.network.size
+        num_levels = config.network.num_levels
+        Start_level = config.finetuning.start_level
+        #Load model from 0, to start_level (freeze)
+        for i in range(Start_level,num_levels): #Start from 1, keep the lower level fixed/trained #Start_level
+            logger.info(f"--- STEP: {i + 1}\n\n")
+            config.network.num_levels = i+1
+            logger.info(f"Setting size to {config.network.size} ({final_size} // 2 ** ({config.network.num_levels} - {i} -1)")
+            tf.keras.backend.clear_session()    # clear session to avoid wrong names and memory issues
+            model = build_model(config.network, ds_factor=config.network.downsampling_factor**(num_levels - i - 1 + config.network.pre_ds))
+            #Build
+            logger.info(f"Model # parameters: {model.count_params()}")
+            opt = model._get_optimizer(config.finetuning.optimizer)
+            opt.lr.assign(config.finetuning.lr)
+            model.compile(optimizer=opt,
+                          loss=losses.losses_dict[config.finetuning.loss],
+                          metrics=list(losses.metrics_dict.values()))
+            if i:
+                # load prev weights if i > 0
+                load_last_weights(model, config.finetuning.exp_path / "checkpoints")
+                # freeze level > i
+                freeze_level_lte(model, i)
+
+            # train newly added layer
+            logger.info(f"--- [training new layers] ---")
+            train_model(config, model, ds_train, ds_val, class_weights)
+            if i and config.finetuning.fine_tuning:
+                # unfreeze
+                set_trainable(model)
+                # train whole network. Apply specific finetuning hyperparams
+                ft_config = config.copy()
+                ft_config.finetuning.lr /= 10
+                ft_config.finetuning.epochs = ft_config.finetuning.epochs_ft
+
+                logger.info(f"--- [finetuning] ---")
+                opt = model._get_optimizer(config.finetuning.optimizer)
+                opt.lr.assign(ft_config.finetuning.lr)
+                model.compile(optimizer=opt,
+                              loss=losses.losses_dict[config.finetuning.ft_loss],
+                              metrics=list(losses.metrics_dict.values()))
+                train_model(ft_config, model, ds_train, ds_val, class_weights)
+
+            # save weights
+            model.save_weights((config.finetuning.exp_path / "checkpoints" / f'weights_lv{i}.h5').as_posix())
+
+        # final refinement
+        if config.finetuning.refinement:
+
+            # unfreeze
+            if config.finetuning.ref_unfreeze:
+                set_trainable(model)
+
+            ref_config = config.copy()
+            ref_config.finetuning.lr = config.finetuning.ref_lr
+            ref_config.finetuning.epochs = config.finetuning.ref_epochs
+
+            logger.info(f"--- [refinement] ---")
+            opt = model._get_optimizer(ref_config.finetuning.optimizer)
+            opt.lr.assign(ref_config.finetuning.lr)
+            model.compile(optimizer=opt,
+                          loss=losses.losses_dict[ref_config.finetuning.ref_loss],
+                          metrics=list(losses.metrics_dict.values()))
+            train_model(ref_config, model, ds_train, ds_val, class_weights)
+
+            # save weights
+            model.save_weights((config.finetuning.exp_path / "checkpoints" / f'refined_weights_lv{i}.h5').as_posix())
+
+        if config.finetuning.test_best_model:
+            load_best_weights(model, config.finetuning.exp_path / "checkpoints")
+
+        return model
+    else:
+        model = build_model(config.network, config.network.downsampling_factor ** config.network.pre_ds)
+        logger.info(f"Model # parameters: {model.count_params()}")
+        opt = model._get_optimizer(config.finetuning.optimizer)
+        opt.lr.assign(config.finetuning.lr)
+        # tf.keras.backend.set_value(model.optimizer.lr, config['initial_learning_rate']) # TODO: consider this
+        model.compile(optimizer=opt,
+                      loss=losses.losses_dict[config.finetuning.loss],
+                      metrics=list(losses.metrics_dict.values()))
+        if config.finetuning.weights_path:
+            logger.info(f"Load weights from {config.finetuning.weights_path}")
+            model.load_weights(config.finetuning.weights_path, by_name=True)
+        #Freeze function.........
+        """
+                trainable_layers = ['conv3d_8',
+                            #'plain_2', 
+                            'up_plain_2', 
+                            'conv3d_12', 
+                            'main_output'
+                        ]
+
+
+        def freeze_level(model, level_list: list):
+        
+            #Freeze the given levels
+            #:param model: tf model
+            #:param level_list: level names
+        
+            for layer in model.layers:
+                if layer.name in level_list:
+                    layer.trainable = True
+                    print(f'{layer.name} trainable')
+                else:
+                    layer.trainable = False
+                    print(f'{layer.name} freezed')
+                    
+        freeze_level(model, trainable_layers)
+        model.summary()
+                """
+        train_model(config, model, ds_train, ds_val, class_weights)
+        # save weights
+        model.save_weights((config.finetuning.exp_path / "checkpoints" / f'final_weights.h5').as_posix())
+
+        if config.finetuning.test_best_model:
+            load_best_weights(model, config.finetuning.exp_path / "checkpoints")
+
+        return model
+    
 def train_flat(config: Config, ds_train, ds_val, class_weights):
     """
     Performs a training following the configurations
@@ -253,7 +387,7 @@ def train_model(config: Config, model, ds_train, ds_val, class_weights):
     :return:
     """
     model.summary(print_fn=lambda x: logger.info(x), line_length=120)           # log the summary of the model
-    STEPS_PER_EPOCH = config.training.train_size // config.training.batch_size
+    STEPS_PER_EPOCH = config.finetuning.train_size // config.finetuning.batch_size
     # Callbacks
     wandb_callback = WandbCallback(monitor='val_loss',
                                    verbose=0,
@@ -262,23 +396,23 @@ def train_model(config: Config, model, ds_train, ds_val, class_weights):
                                    log_weights=True,
                                    log_gradients=False,
                                    save_model=False,
-                                   log_batch_frequency=int(config.training.validation_freq * STEPS_PER_EPOCH)
+                                   log_batch_frequency=int(config.finetuning.validation_freq * STEPS_PER_EPOCH)
                                   )
     # TODO: Add a callback to log the result volume of a segmentation test (on wandb via a LambdaCallback)
-    tb_callback = TensorBoard(log_dir=(config.training.exp_path.parent / 'logs').as_posix(),
+    tb_callback = TensorBoard(log_dir=(config.finetuning.exp_path.parent / 'logs').as_posix(),
                               histogram_freq=0,
                               # profile_batch='10, 15'
                               )
-    checkpointer = ModelCheckpoint((config.training.exp_path / "checkpoints" / "model.{epoch:02d}-{val_compute_per_channel_dice:.4f}.h5").as_posix(),
+    checkpointer = ModelCheckpoint((config.finetuning.exp_path / "checkpoints" / "model.{epoch:02d}-{val_compute_per_channel_dice:.4f}.h5").as_posix(),
                                    monitor='val_compute_per_channel_dice',
-                                   save_best_only=config.training.save_train_best_model_only,            #True,
+                                   save_best_only=config.finetuning.save_train_best_model_only,            #True,
                                    mode='max',
                                    save_freq='epoch',    # int(config.training.validation_freq * STEPS_PER_EPOCH),
                                    verbose=1
                                    )
 
     def log_wandb_mask(epoch, logs):
-        if not epoch % config.training.validation_freq: 
+        if not epoch % config.finetuning.validation_freq: 
             # Use the model to predict the values from the validation dataset.
             vol = next(ds_val.as_numpy_iterator())
             segm = model.predict(vol[0])
@@ -297,12 +431,12 @@ def train_model(config: Config, model, ds_train, ds_val, class_weights):
 
     # Training loop
     model.fit(ds_train,
-              steps_per_epoch=config.training.train_size // config.training.batch_size,
-              epochs=config.training.epochs,
+              steps_per_epoch=config.finetuning.train_size // config.finetuning.batch_size,
+              epochs=config.finetuning.epochs,
               validation_data=ds_val,
-              validation_steps=config.training.validation_steps,
-              validation_freq=config.training.validation_freq,
+              validation_steps=config.finetuning.validation_steps,
+              validation_freq=config.finetuning.validation_freq,
               callbacks=[tb_callback, wandb_callback, reduce_lr, earlystopper, checkpointer, im_callback],
-              # class_weight = class_weights,
+              #class_weight = class_weights,
               verbose=2,
               )

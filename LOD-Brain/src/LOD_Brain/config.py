@@ -15,7 +15,7 @@ from typing import List
 from pydantic import BaseModel, validator, Field, PositiveInt, PositiveFloat
 import tensorflow as tf
 from LOD_Brain.model.losses import losses_dict
-
+from brain.utilities.config import AugmentConfig
 
 class NetConfig(BaseModel):
     num_classes: PositiveInt = Field(7, title="number of classes")
@@ -76,42 +76,41 @@ class TrainConfig(BaseModel):
             return tf.keras.optimizers.Adam(lr=cls.lr, beta_1=0.9, beta_2=0.999)
         else:
             raise ValueError('Unknown optimizer.')
+class FinetuningConfig(BaseModel):
+    #infant: bool = Field(False, title='Whether enable running infant brain segmentation')
+    lr: PositiveFloat = Field(0.0005, title="learning rate")
+    optimizer: str = Field('Adam', title="optimizer, can be either a accepted keras optimizer string, or an optimizer object")
+    loss: str = Field('per_channel_dice_loss', title="loss. See `LOD_Brain.model.losses.losses_dict` for a list on available losses")
+    ft_loss: str = Field('categorical_crossentropy', title="loss used during finetuning")
+    batch_size: PositiveInt = Field(1, title="batch size")
+    epochs: PositiveInt = Field(15, title="number of epochs for the base model")
+    epochs_ft: PositiveInt = Field(15, title="number of epochs for the fine-tunings. `coarse_to_fine` and `fine_tuning` must be enabled")
+    train_size: PositiveInt = Field(None, title="Number of training samples")
+    validation_steps: PositiveInt = Field(10, title="Number of steps in validation")
+    validation_freq: PositiveInt = Field(1, title="Specifies how many training epochs to run before a new validation run is performed")
+    weights_path: str = Field('/root/InfantBrainCode/Test_Infant/LOD_infant/LOD-Brain/trained_model/7im5hf6z/checkpoints/model.49-0.9537.h5', title="Load pretrained model. `coarse_to_fine` must be disable, and you must ensure that the model is correct")
+    #weights_path: str = Field('', title="Load pretrained model. `coarse_to_fine` must be disable, and you must ensure that the model is correct")
+    coarse_to_fine: bool = Field(False, title="Whether enable a coase-to-fine training")
+    fine_tuning: bool = Field(True, title="Whether enable the finetuning in training (means the coarse will be unfreezed and fine-tuned)")
+    start_level: PositiveInt = Field(1, title="start level of training in which the finetuning starts")
+    exp_path: str = Field('', title="Private: experiment path")
+    refinement: bool = Field(False, title="Enable a final refinement")
+    ref_loss: str = Field('categorical_crossentropy', title="Loss used during refinement")
+    ref_lr: PositiveFloat = Field(1e-5, title="refinement lr")
+    ref_epochs: PositiveInt = Field(10, title="refinement epochs")
+    ref_unfreeze: bool = Field(False, title="unfreeze or not coarse levels while refinement")
+    test_best_model: bool = Field(True, title="test the best model (True) or the last (False)")
+    save_train_best_model_only: bool = Field(True, title="in training, store only the best model (True) or the last (False)")
 
-
-class AugmentConfig(BaseModel):
-    augmentation: bool = Field(True, title="use or not data augmentation")
-    prob_overall: float = Field(0.9, title="overall probability to apply data augmentation (training ONLY)")
-
-    prob_flip: float = Field(0.5, title="probability to apply 'VerticalFlip'")
-    prob_inho: float = Field(1.0, title="probability to apply 'InhomogeneityNoiseAugment'")
-
-    prob_geom: float = Field(1.0, title="probability to apply a geometric transformation (one of the following)")
-    prob_grid: float = Field(1.0, title="probability to apply 'GridDistortion'")
-    prob_resi: float = Field(0.0, title="probability to apply 'RandomResizedCrop'")
-    prob_rota: float = Field(0.0, title="probability to apply 'RotationAugment'")
-    prob_tran: float = Field(0.0, title="probability to apply 'TranslationAugment'")
-
-    prob_colo: float = Field(1.0, title="probability to apply a color transformation (one of the following)")
-    prob_blur: float = Field(1.0, title="probability to apply 'Blur'")
-    prob_down: float = Field(1.0, title="probability to apply 'Downscale'")
-    prob_salt: float = Field(1.0, title="probability to apply 'SaltAndPepperNoiseAugment'")
-    prob_gaus: float = Field(1.0, title="probability to apply 'GaussianNoiseAugment'")
-    prob_ghos: float = Field(1.0, title="probability to apply 'GhostingAugment'")
-    prob_gamm: float = Field(1.0, title="probability to apply 'GammaNoiseAugment'")
-    prob_neck: float = Field(0.0, title="probability to apply 'SliceRepetitionNeckNoiseAugment'")
-    prob_cont: float = Field(1.0, title="probability to apply 'ContrastNoiseAugment'")
-    prob_slic: float = Field(1.0, title="probability to apply 'SliceSpacingNoiseAugment'")
-    prob_bias: float = Field(0.0, title="probability to apply 'BiasNoiseAugment'")
-
+class LODAugmentConfig(AugmentConfig):
+    prob_grid: float = Field(1.0, title="probability to apply 'GridDistortion'") # Apply with prob default 1
     z_score_volume: bool = Field(False, title="z-score T1w volume after augmentation")
-    augmentation_AF: bool = Field(False, title="apply any augmentation available")
-
 
 class DataConfig(BaseModel):
-    Path_in_data: str = Field('/LOD_Brain/data/', title="root folder")
-    Path_in_csv: str = Field('/LOD_Brain/data/analysis/csv/', title="csv path")
-    Filename_csv: str = Field('dataset_short_training_a+a.csv', title="csv filename")
-    Inh_vol_path: str = Field('/LOD_Brain/data/analysis/inhomogeneity_volume/inhomogeneity.npy', title="inhomogeneity path")
+    Path_in_data: str = Field('/root/InfantBrain', title="root folder")
+    Path_in_csv: str = Field('/root/InfantBrain/csv', title="csv path")
+    Filename_csv: str = Field('BCP_balanced_site_age[1val_per_month].csv', title="csv filename")
+    Inh_vol_path: str = Field('/root/InfantBrain/inhomogeneity.npy', title="inhomogeneity path")
     normalisation: str = Field('z_score_volume', title="Normalisation procedure, can be: [z_score_volume, z_score_site, rescaling, rescaling_a_b]")
     
     @validator('normalisation')
@@ -127,8 +126,8 @@ class Config(BaseModel):
     network: NetConfig = Field(NetConfig(), title="Network configurations")
     data: DataConfig = Field(DataConfig(), title="Data configurations")
     training: TrainConfig = Field(TrainConfig(), title="Training configurations")
-    augment: AugmentConfig = Field(AugmentConfig(), title="Augmentation configurations")
-
+    augment: LODAugmentConfig = Field(LODAugmentConfig(), title="Augmentation configurations")
+    finetuning: FinetuningConfig = Field(FinetuningConfig(), title="Finetuning configurations")
 
 def get_help(schema, mother=''):
     """

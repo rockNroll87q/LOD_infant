@@ -21,6 +21,7 @@ from loguru import logger
 from os.path import join as opj
 import sklearn as skl
 from scipy import stats
+from scipy.ndimage import zoom
 
 
 def to_categorical_tensor(x3d, n_cls):
@@ -298,6 +299,33 @@ def findScoringVolume(X_path, voxelwise_mean, voxelwise_std):
     return i_voxelwise_mean, i_voxelwise_std
 
 
+def Reshape(vol_path, target_shape = np.array([256, 256, 256])):
+    """
+    Function to reshape a single volume shape to (256,256,256)
+    IN:
+        vol_path: full path of the volume to load.
+        target_shape: target shape of which the volume is to be reshaped.
+    OUT:
+        new_nii: Reshaped volumes (niftii format)
+    """
+    #Input shape --> (300, 320, 208, 1)Assuming the last dimension is singular and can be ignored or squeezed out
+    nii_im = nib.load(vol_path)
+    img=nii_im.get_fdata()
+    if len(img.shape)>3:
+        img=np.squeeze(img)
+
+    # Calculate the new zoom factors for each dimension
+    original_shape = np.array(img.shape)
+    new_shape = target_shape
+    zoom_factors = new_shape / original_shape
+
+    # Resample the data using interpolation
+    resampled_img = zoom(img, zoom_factors, order=3)  #'order' can be adjusted (it's the order of the spline interpolation)
+
+    # Create a new NIfTI image
+    new_nii = nib.Nifti1Image(resampled_img, affine=nii_im.affine)
+    return new_nii
+
 def loadVolumeAndGT(X_path, Y_path, data_dims, num_segmask_labels, normalisation='z_score_volume'):
     """
     Function to load a single volume with related GT. Used by TF2.x.
@@ -322,7 +350,10 @@ def loadVolumeAndGT(X_path, Y_path, data_dims, num_segmask_labels, normalisation
     # Check shapes
     if not (X_data.shape == (data_dims[0], data_dims[1], data_dims[2])):
         logger.info('ERROR 25.1.1: volume "%s" has shape != (256, 256, 256): exiting...' % X_path_str)
-        sys.exit(0)
+        X_data = Reshape(vol_path=X_path_str,target_shape=(data_dims[0], data_dims[1], data_dims[2]))
+        X_data = np.array(X_data.get_fdata()).astype(dtype='float32')
+        logger.info('Volume "%s" has reshaped to (256, 256, 256): exiting...' % X_path_str)
+        #sys.exit(0)
 
     # Normalisation
     if normalisation == 'z_score_site':                     # If 'z_score_volume', it applies intra-site z-scoring (done in 'TFDatasetGenerator')
