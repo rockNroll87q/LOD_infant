@@ -107,10 +107,10 @@ class LODAugmentConfig(AugmentConfig):
     z_score_volume: bool = Field(False, title="z-score T1w volume after augmentation")
 
 class DataConfig(BaseModel):
-    Path_in_data: str = Field('/root/InfantBrain', title="root folder")
-    Path_in_csv: str = Field('/root/InfantBrain/csv', title="csv path")
+    Path_in_data: str = Field('../InfantBrain', title="root folder")
+    Path_in_csv: str = Field('../InfantBrain/csv', title="csv path")
     Filename_csv: str = Field('BCP_balanced_site_age[1val_per_month].csv', title="csv filename")
-    Inh_vol_path: str = Field('/root/InfantBrain/inhomogeneity.npy', title="inhomogeneity path")
+    Inh_vol_path: str = Field('../InfantBrain/inhomogeneity.npy', title="inhomogeneity path")
     normalisation: str = Field('z_score_volume', title="Normalisation procedure, can be: [z_score_volume, z_score_site, rescaling, rescaling_a_b]")
     
     @validator('normalisation')

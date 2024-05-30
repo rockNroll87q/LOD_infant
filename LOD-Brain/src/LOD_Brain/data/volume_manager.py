@@ -298,34 +298,6 @@ def findScoringVolume(X_path, voxelwise_mean, voxelwise_std):
 
     return i_voxelwise_mean, i_voxelwise_std
 
-
-def Reshape(vol_path, target_shape = np.array([256, 256, 256])):
-    """
-    Function to reshape a single volume shape to (256,256,256)
-    IN:
-        vol_path: full path of the volume to load.
-        target_shape: target shape of which the volume is to be reshaped.
-    OUT:
-        new_nii: Reshaped volumes (niftii format)
-    """
-    #Input shape --> (300, 320, 208, 1)Assuming the last dimension is singular and can be ignored or squeezed out
-    nii_im = nib.load(vol_path)
-    img=nii_im.get_fdata()
-    if len(img.shape)>3:
-        img=np.squeeze(img)
-
-    # Calculate the new zoom factors for each dimension
-    original_shape = np.array(img.shape)
-    new_shape = target_shape
-    zoom_factors = new_shape / original_shape
-
-    # Resample the data using interpolation
-    resampled_img = zoom(img, zoom_factors, order=3)  #'order' can be adjusted (it's the order of the spline interpolation)
-
-    # Create a new NIfTI image
-    new_nii = nib.Nifti1Image(resampled_img, affine=nii_im.affine)
-    return new_nii
-
 def loadVolumeAndGT(X_path, Y_path, data_dims, num_segmask_labels, normalisation='z_score_volume'):
     """
     Function to load a single volume with related GT. Used by TF2.x.
