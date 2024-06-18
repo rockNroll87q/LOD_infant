@@ -88,7 +88,7 @@ class FinetuningConfig(BaseModel):
     train_size: PositiveInt = Field(None, title="Number of training samples")
     validation_steps: PositiveInt = Field(10, title="Number of steps in validation")
     validation_freq: PositiveInt = Field(1, title="Specifies how many training epochs to run before a new validation run is performed")
-    weights_path: str = Field('/root/InfantBrainCode/Test_Infant/LOD_infant/LOD-Brain/trained_model/7im5hf6z/checkpoints/model.49-0.9537.h5', title="Load pretrained model. `coarse_to_fine` must be disable, and you must ensure that the model is correct")
+    weights_path: str = Field('/LOD-Brain/trained_model/7im5hf6z/checkpoints/model.49-0.9537.h5', title="Load pretrained model. `coarse_to_fine` must be disable, and you must ensure that the model is correct")
     #weights_path: str = Field('', title="Load pretrained model. `coarse_to_fine` must be disable, and you must ensure that the model is correct")
     coarse_to_fine: bool = Field(False, title="Whether enable a coase-to-fine training")
     fine_tuning: bool = Field(True, title="Whether enable the finetuning in training (means the coarse will be unfreezed and fine-tuned)")
@@ -107,10 +107,10 @@ class LODAugmentConfig(AugmentConfig):
     z_score_volume: bool = Field(False, title="z-score T1w volume after augmentation")
 
 class DataConfig(BaseModel):
-    Path_in_data: str = Field('../InfantBrain', title="root folder")
-    Path_in_csv: str = Field('../InfantBrain/csv', title="csv path")
+    Path_in_data: str = Field('/InfantBrain', title="root folder")
+    Path_in_csv: str = Field('/InfantBrain/csv', title="csv path")
     Filename_csv: str = Field('BCP_balanced_site_age[1val_per_month].csv', title="csv filename")
-    Inh_vol_path: str = Field('../InfantBrain/inhomogeneity.npy', title="inhomogeneity path")
+    Inh_vol_path: str = Field('/InfantBrain/inhomogeneity.npy', title="inhomogeneity path")
     normalisation: str = Field('z_score_volume', title="Normalisation procedure, can be: [z_score_volume, z_score_site, rescaling, rescaling_a_b]")
     
     @validator('normalisation')
