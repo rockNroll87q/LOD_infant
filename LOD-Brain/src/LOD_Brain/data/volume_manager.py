@@ -322,10 +322,7 @@ def loadVolumeAndGT(X_path, Y_path, data_dims, num_segmask_labels, normalisation
     # Check shapes
     if not (X_data.shape == (data_dims[0], data_dims[1], data_dims[2])):
         logger.info('ERROR 25.1.1: volume "%s" has shape != (256, 256, 256): exiting...' % X_path_str)
-        X_data = Reshape(vol_path=X_path_str,target_shape=(data_dims[0], data_dims[1], data_dims[2]))
-        X_data = np.array(X_data.get_fdata()).astype(dtype='float32')
-        logger.info('Volume "%s" has reshaped to (256, 256, 256): exiting...' % X_path_str)
-        #sys.exit(0)
+        sys.exit(0)
 
     # Normalisation
     if normalisation == 'z_score_site':                     # If 'z_score_volume', it applies intra-site z-scoring (done in 'TFDatasetGenerator')
