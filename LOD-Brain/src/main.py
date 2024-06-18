@@ -24,7 +24,7 @@ import yaml
 import os
 from os.path import join as opj
 import sys
-sys.path.append('/root/InfantBrainCode/Test_Infant/LOD_infant/LOD-Brain/src')
+sys.path.append('/LOD-Brain/src')
 import wandb
 from LOD_Brain.data.augmentation import LODInfantAugmenter
 
