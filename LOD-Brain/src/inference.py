@@ -41,7 +41,7 @@ from LOD_Brain.model.losses import losses_dict, metrics_dict
 
 
 ## Paths and Constants
-Path_in_models = '/model/'
+Path_in_models = f"{Path(os.getcwd()).parent}/trained_model/"
 Path_out_dir = '/output/'
 Shape_needed = (256, 256, 256)
 
@@ -254,7 +254,8 @@ def load_training_model(model_keyword: str = '7im5hf6z'):
     full_path_model = Path(experiment_dir[0], 'checkpoints')
 
     # Restore the (best) model weights (nomenclature: "model.{epoch:02d}-{val_compute_per_channel_dice:.2f}.h5")
-    # last_weights_file = sorted(full_path_model.glob('model*.h5'), key=lambda x: x.name.split('.')[-2])[-1]
+    # last_weights_file = sorted(full_path_model.glob('model*.h5'), key=lambda x: x.name.split('.')[-2])[-1] 
+    #last_weights_file = sorted(full_path_model.glob('model*'), key=lambda x: (x.name.split('.')[-2],  x.name.split('.')[-3]))[-1]
     last_weights_file = sorted(full_path_model.glob('model*.h5'), key=lambda x: (x.name.split('.')[-2],  x.name.split('.')[-3]))[-1]
     assert last_weights_file.is_file(), f'Model {last_weights_file} not found! Please check.'
 
