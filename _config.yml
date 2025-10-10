@@ -1,9 +1,9 @@
 theme: jekyll-theme-cayman
-title: <a href="https://rocknroll87q.github.io/LOD-Brain/">LOD-Brain</a>
-description: Fighting the scanner effect in brain MRI segmentation with a progressive level-of-detail network trained on multi-site data
+title: <a href="https://rocknroll87q.github.io/LOD_Infant/">LODi</a>
+description: Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation
 
 show_downloads: [true]
 
 github:
-  zip_url: https://github.com/rockNroll87q/LOD-Brain/
+  zip_url: https://github.com/rockNroll87q/LOD_Infant/
   another_url: https://arxiv.org/abs/2211.02400
