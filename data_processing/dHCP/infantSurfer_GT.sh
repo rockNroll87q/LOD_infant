@@ -133,8 +133,3 @@ find $SUBJ_NII_DIR -type f -name "*.nii.gz" | $PARALLEL --jobs $N_THREADS "grab_
 # find /mnt/DATA/dataset/ABCD_v50/T1w/ -type f -name "*.nii.gz" | parallel --jobs 2 "sleep 1;echo {}"
 
 echo "ALL DONE"
-
-
-
-
-
