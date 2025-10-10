@@ -207,7 +207,7 @@ def prepareDataset(config: Config):
     return dataset
 
 
-def TFDatasetGenerator(config: Config, dataset: dict):
+def TFDatasetGenerator(config: Config, dataset: dict, augmenter: augmentation.LODInfantAugmenter):
     """
     Manage the Dataset for TF2.x training.
     It creates the datasets type for training and validation sets.
@@ -304,11 +304,6 @@ def TFDatasetGenerator(config: Config, dataset: dict):
 
         return tf_dataset
 
-    # Call the function with data augmentation pipeline
-    if config.augment.augmentation_AF:
-        augm_transform = augmentation.get_augm_transforms_AF(dataset['inhomogeneity_volume'], config)
-    else:
-        augm_transform = augmentation.get_augm_transforms(dataset['inhomogeneity_volume'], config)
 
     def tf_augment(x, y):
         """ 
@@ -318,11 +313,19 @@ def TFDatasetGenerator(config: Config, dataset: dict):
         :param y: seg numpy array of shape [x, y, z, n_classes]
         :return x_out, y_out: augmented (t1, mask) couple
         """
+        geom_transformed = augmenter.geometric_augmentation(image = x[:, :, :, 0],
+                                                            mask=np.uint8(np.argmax(y, axis=-1)))
 
+
+        transformed = augmenter.intensity_augmentation(image=geom_transformed['image'],
+                                                       mask=geom_transformed['mask'])
         # Apply data augmentation
-        transformed = augm_transform(image=x[:, :, :, 0],
-                                     mask=np.uint8(np.argmax(y, axis=-1)))
+        # transformed = augmenter.augment(image=x[:, :, :, 0],
+        #                              mask=np.uint8(np.argmax(y, axis=-1)))
         
+        geom_min = geom_transformed['image'].min()
+        transformed['image'][geom_transformed['image'] == geom_min] = geom_min
+
         # Reshape output as needed
         x_out = transformed['image'].reshape(x.shape)
         y_out = volume_manager.to_categorical_tensor(transformed['mask'], y.shape[-1]).astype(dtype='uint8')
@@ -331,10 +334,13 @@ def TFDatasetGenerator(config: Config, dataset: dict):
             x_out = stats.zscore(x_out, axis=None)          # z-score the volume
 
         return x_out, y_out
+    
+    if config.augment.augmentation and augmenter is None:
+        logger.warning(f'--augment.augmentation is True, but passed Augmenter is None. Is that right?')
 
     ## Create generator for the training set
     ds_train = createDatasetTF(dataset['X_train_paths'], dataset['Y_train_paths'])
-    if config.augment.augmentation:
+    if config.augment.augmentation and augmenter is not None:
         ds_train = ds_train.map(map_func=lambda x, y: tf.numpy_function(tf_augment,
                                                                         inp=[x, y],
                                                                         Tout=[tf.float32, tf.uint8]),
