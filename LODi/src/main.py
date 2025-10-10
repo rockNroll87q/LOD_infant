@@ -11,11 +11,11 @@ Main.
 """
 
 import tensorflow as tf
-from LOD_Brain.training import train, finetune, train_flat, train_vanilla_unet
-from LOD_Brain.testing import test_model
-from LOD_Brain.config import Config, show_help, validate_config_arg
-from LOD_Brain import python_utils
-from LOD_Brain.data import dataset_manager
+from LODi.training import train, finetune, train_flat, train_vanilla_unet
+from LODi.testing import test_model
+from LODi.config import Config, show_help, validate_config_arg
+from LODi import python_utils
+from LODi.data import dataset_manager
 from loguru import logger
 import numpy as np
 from pathlib import Path
@@ -27,7 +27,7 @@ import sys
 
 sys.path.append(Path(os.getcwd()))
 import wandb
-from LOD_Brain.data.augmentation import LODInfantAugmenter
+from LODi.data.augmentation import LODInfantAugmenter
 
 _args_system = {}
 

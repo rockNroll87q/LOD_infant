@@ -13,11 +13,11 @@ Functions to augment training data.
 
 import albumentations as albu
 from albumentations.core.transforms_interface import ImageOnlyTransform, DualTransform
-from LOD_Brain.config import Config
+from LODi.config import Config
 from brain.utilities import augmentation
 
 from brain.utilities.config import *
-from LOD_Brain.config import LODAugmentConfig
+from LODi.config import LODAugmentConfig
 
 def get_augm_transforms(inho_vol, augment: LODAugmentConfig, volume_size: int = 256):
     """

@@ -25,10 +25,10 @@ network:
   vanilla_unet: false
   cerebrum_net: false
 data:
-  Path_in_data: /LOD_Brain/data/
-  Path_in_csv: /LOD_Brain/data/analysis/csv/
+  Path_in_data: /LODi/data/
+  Path_in_csv: /LODi/data/analysis/csv/
   Filename_csv: dataset_short_training_a+a.csv
-  Inh_vol_path: /LOD_Brain/data/analysis/inhomogeneity_volume/inhomogeneity.npy
+  Inh_vol_path: /LODi/data/analysis/inhomogeneity_volume/inhomogeneity.npy
   normalisation: z_score_volume
 training:
   lr: 0.0005

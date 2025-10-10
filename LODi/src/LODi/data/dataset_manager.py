@@ -26,10 +26,10 @@ import pandas as pd
 import sklearn as skl
 import tensorflow as tf
 from loguru import logger
-from LOD_Brain import python_utils
-from LOD_Brain.data import volume_manager
-from LOD_Brain.data import augmentation
-from LOD_Brain.config import Config
+from LODi import python_utils
+from LODi.data import volume_manager
+from LODi.data import augmentation
+from LODi.config import Config
 
 
 def load_csv_with_fullpaths(paths_dict):

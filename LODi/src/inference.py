@@ -34,10 +34,10 @@ os.environ["CUDA_VISIBLE_DEVICES"] = str(0)
 from tensorflow.keras.models import load_model
 
 sys.path.insert(0, '/source/')
-from LOD_Brain.data.volume_manager import volume_normalisation
-from LOD_Brain.model import utils
-from LOD_Brain.model.layers import BottleNeck, UpBottleNeck, Plain, UpPlain
-from LOD_Brain.model.losses import losses_dict, metrics_dict
+from LODi.data.volume_manager import volume_normalisation
+from LODi.model import utils
+from LODi.model.layers import BottleNeck, UpBottleNeck, Plain, UpPlain
+from LODi.model.losses import losses_dict, metrics_dict
 
 
 ## Paths and Constants

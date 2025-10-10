@@ -9,8 +9,8 @@ import tensorflow as tf
 from tensorflow.keras.models import Model
 from loguru import logger
 import numpy as np
-from LOD_Brain.model.layers import BottleNeck, UpBottleNeck, Plain, UpPlain
-from LOD_Brain.config import NetConfig as Config
+from LODi.model.layers import BottleNeck, UpBottleNeck, Plain, UpPlain
+from LODi.config import NetConfig as Config
 
 
 def build_flat_model(config: Config, ds_factor: int = 1) -> Model:

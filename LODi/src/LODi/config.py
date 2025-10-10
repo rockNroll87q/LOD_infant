@@ -14,7 +14,7 @@ Please note that all the values are overwritten by the 'config-defaults.yaml' fi
 from typing import List
 from pydantic import BaseModel, validator, Field, PositiveInt, PositiveFloat
 import tensorflow as tf
-from LOD_Brain.model.losses import losses_dict
+from LODi.model.losses import losses_dict
 from brain.utilities.config import AugmentConfig
 
 
@@ -81,7 +81,7 @@ class TrainConfig(BaseModel):
     )
     loss: str = Field(
         "per_channel_dice_loss",
-        title="loss. See `LOD_Brain.model.losses.losses_dict` for a list on available losses",
+        title="loss. See `LODi.model.losses.losses_dict` for a list on available losses",
     )
     ft_loss: str = Field(
         "categorical_crossentropy", title="loss used during finetuning"
@@ -141,7 +141,7 @@ class FinetuningConfig(BaseModel):
     )
     loss: str = Field(
         "per_channel_dice_loss",
-        title="loss. See `LOD_Brain.model.losses.losses_dict` for a list on available losses",
+        title="loss. See `LODi.model.losses.losses_dict` for a list on available losses",
     )
     ft_loss: str = Field(
         "categorical_crossentropy", title="loss used during finetuning"
@@ -218,7 +218,7 @@ class DataConfig(BaseModel):
 
 
 class Config(BaseModel):
-    exp_name: str = Field("LOD_Brain", title="Experiment base name")
+    exp_name: str = Field("LODi", title="Experiment base name")
     seed: PositiveInt = Field(23, title="random seed")
     network: NetConfig = Field(NetConfig(), title="Network configurations")
     data: DataConfig = Field(DataConfig(), title="Data configurations")
@@ -259,7 +259,7 @@ def show_help():
     print(
         """Usage: python main.py [OPTIONS]
 
-        Script to train LOD_Brain. The help is in the form --argument [type] = default
+        Script to train LODi. The help is in the form --argument [type] = default
 
     Options:"""
     )

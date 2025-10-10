@@ -10,20 +10,20 @@ Created on Monday - October 10 2022, 15:36:49
 Function for training the model.
 """
 
-from LOD_Brain.model import losses
-from LOD_Brain.model.network import (
+from LODi.model import losses
+from LODi.model.network import (
     build_model,
     build_flat_model,
     build_vanilla_unet_model,
     build_cerebrum_model,
 )
-from LOD_Brain.model.utils import (
+from LODi.model.utils import (
     freeze_level_lte,
     load_last_weights,
     set_trainable,
     load_best_weights,
 )
-from LOD_Brain.config import Config
+from LODi.config import Config
 from tensorflow.keras.callbacks import (
     ModelCheckpoint,
     ReduceLROnPlateau,
@@ -34,7 +34,7 @@ import tensorflow as tf
 from wandb.keras import WandbCallback
 import wandb
 from loguru import logger
-from LOD_Brain.python_utils import format_prediction_into_gif
+from LODi.python_utils import format_prediction_into_gif
 
 
 def train(config: Config, ds_train, ds_val, class_weights, wand=True):

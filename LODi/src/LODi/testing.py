@@ -10,7 +10,7 @@ Created on Wednesday - February 17 2021, 16:40:14
 Functions to load and manage Volume data.
 """
 
-from LOD_Brain.config import Config
+from LODi.config import Config
 import os
 from os.path import join as opj
 from loguru import logger
@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import nibabel as nib
 import wandb
-from LOD_Brain.data import volume_manager
+from LODi.data import volume_manager
 from scipy import stats
 
 import matplotlib
