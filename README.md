@@ -2,7 +2,7 @@
 Infant brain segmentation with LOD Brain
 
 
-# <p align="center">LOD-Brain</p>
+# <p align="center">LODi</p>
 
 
 Visit the [Project page](https://rocknroll87q.github.io/LOD_infant/).
