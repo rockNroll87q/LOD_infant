@@ -56,19 +56,16 @@ The docker expect a folder in `{/where_data_is/}` with the name of the T1w (i.e.
 
 If you find this code useful in your research, please consider citing our paper:
 
-Svanera, M., Savardi, M., Signoroni, A., Benini, S., & Muckli, L. (2024). Fighting the scanner effect in brain MRI segmentation with a progressive level-of-detail network trained on multi-site data. Medical Image Analysis, 93, 103090. https://doi.org/10.1016/j.media.2024.103090
+Nigru, AS., Svanera, M., Dibble, A., Dalby C.,  Savardi, M., Benini, S. (2026). Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation, https://arxiv.org/abs/2510.09306
 
 ```
-@article{SVANERA2024103090,
-  title = {Fighting the scanner effect in brain MRI segmentation with a progressive level-of-detail network trained on multi-site data},
-  journal = {Medical Image Analysis},
-  volume = {93},
-  pages = {103090},
-  year = {2024},
-  issn = {1361-8415},
-  doi = {https://doi.org/10.1016/j.media.2024.103090},
-  url = {https://www.sciencedirect.com/science/article/pii/S136184152400015X},
-  author = {Michele Svanera and Mattia Savardi and Alberto Signoroni and Sergio Benini and Lars Muckli},
-  keywords = {3D segmentation, Brain MRI, Progressive level-of-detail architecture, Multi-site learning},
+@misc{nigru2026rewiringdevelopmentbrainsegmentation,
+      title={Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation}, 
+      author={Alemu Sisay Nigru and Michele Svanera and Austin Dibble and Connor Dalby and Mattia Savardi and Sergio Benini},
+      year={2026},
+      eprint={2510.09306},
+      archivePrefix={arXiv},
+      primaryClass={eess.IV},
+      url={https://arxiv.org/abs/2510.09306}, 
 }
 ```
