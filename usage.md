@@ -1,134 +1,137 @@
 ---
 layout: page
-title: <a href="https://rocknroll87q.github.io/LOD-Brain/">LOD-Brain</a>
+title: <a href="https://rocknroll87q.github.io/LOD_infant/">LODi</a>
 ---
 
-[<-- main page](https://rocknroll87q.github.io/LOD-Brain/)
+[Back to the project page](https://rocknroll87q.github.io/LOD_infant/)
 
-<hr>
+# Usage
 
-You can download the Singularity container here: [link](https://osf.io/hnctg/).
+Use the supplied **LODi infant model, `1ftnu3f6`**, to segment T1-weighted infant MRI. The code and checkpoint are included in the repository.
 
-While you can find the docker here: [link](https://hub.docker.com/repository/docker/rocknroll87q/cerebrum3t-multisite).
+## 1. Install from source
 
+Use **Python 3.8 on Linux x86-64**. From a terminal:
 
-# Testing tutorial
+```bash
+git clone --branch main https://github.com/rockNroll87q/LOD_infant.git
+cd LOD_infant/LODi/src
 
-Steps for singularity (similar to docker):
+python3.8 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade "pip<25.1"
+python -m pip install -r requirements-inference.txt
+```
 
-1. Download the container and the code from Github
+`requirements-inference.txt` contains the inference dependencies, including TensorFlow 2.4.1 and the matching TensorFlow Addons 0.12.1. Use it for this tutorial; the larger `requirements.txt` records the research environment.
 
-	`wget https://osf.io/download/v8g9x/ && mv index.html LOD_Brain.simg`
-	
-	`git clone https://github.com/rockNroll87q/LOD-Brain`
-	
-2. Prepare your testing data. As an example, I download a volume from a public repository ([link](https://openneuro.org/datasets/ds002207)):
+### Check the installation without processing an MRI
 
-	`wget https://s3.amazonaws.com/openneuro.org/ds002207/sub-01/anat/sub-01_T1w.nii.gz`
-	
-	`wget https://s3.amazonaws.com/openneuro.org/ds002207/sub-02/anat/sub-02_T1w.nii.gz`
-	
-3. Run the container:
+Run these commands from `LODi/src`:
 
-	~~~
-	singularity exec --cleanenv --nv \
-	-B {PATH_TO_YOUR_TESTING_DATA}:/data/ \
-	-B ./LOD-Brain/src:/source/ \
-	-B ./LOD-Brain/trained_model/:/model/ \
-	-B {WHERE_YOU_WANT_TO_SAVE_THE_OUTPUT}:/output/ \
-	LOD_Brain.simg python /source/inference.py --vol_in=/data/
-	~~~	
-	
-	Example:
-	
-	~~~
-	singularity exec --cleanenv --nv \
-	-B ./:/data/ \
-	-B ./LOD-Brain/src:/source/ \
-	-B ./LOD-Brain/trained_model/:/model/ \
-	-B ./:/output/ \
-	LOD_Brain.simg python /source/inference.py --vol_in=/data/
-	~~~	
-	
-	
-	Example (docker):
-	
-	~~~
-	docker run -it --rm  \
-	-v ~/test_lod_brain/input/T1w_256/:/data/ \
-	-v ~/test_lod_brain/LOD-Brain/src/:/source/ \
-	-v ~/test_lod_brain/LOD-Brain/trained_model/:/model/ \
-	-v ~/test_lod_brain/output/:/output/ \
-	rocknroll87q/cerebrum3t-multisite:latest python /source/inference.py --vol_in=/data/
-	~~~	
+```bash
+python -m pip check
+python inference.py --help
+python -c "from inference import load_training_model; model, _ = load_training_model('1ftnu3f6'); print('Infant model loaded:', model.input_shape, model.output_shape)"
+```
 
-	
-	In `vol_in` you can pass a folder, for example `vol_in=/data/`, or a volume like `vol_in=/data/sub-01_T1w.nii.gz`
+The final command should print input shape `(None, 256, 256, 256, 1)` and output shape `(None, 256, 256, 256, 7)`. It loads the infant checkpoint without running a segmentation. These installation and model-loading checks were completed with Python 3.8.20 on Linux x86-64.
 
+## 2. Run the infant model
 
-# Training
+From `LODi/src`, with the environment activated:
 
-To train a network from scratch, use the following example:
+```bash
+python inference.py \
+  --training_name 1ftnu3f6 \
+  --vol_in /absolute/path/sub-01_T1w.nii.gz \
+  --out_folder /absolute/path/results
+```
 
-1. Build the singularity image using docker hub.
+For several scans, replace `--vol_in` with a directory containing your T1w `.nii.gz` files. Subdirectories are searched too. Use unique filenames and keep the output folder outside the input directory.
 
-	~~~
-	singularity build ./LOD_brain.simg docker://rocknroll87q/cerebrum3t-multisite:latest
-	~~~
+**Keep `--training_name 1ftnu3f6` in the source command:** the current script defaults to the adult model if this option is omitted. Run from `LODi/src` so the script can find `../trained_model/1ftnu3f6`.
 
-2. Prepare your csv.
+## 3. Docker
 
-3. Launch the training (below the default values):
+The Dockerfile uses the existing CUDA/TensorFlow runtime and installs the inference dependencies, including TensorFlow Addons. It includes the infant checkpoint and selects `1ftnu3f6` automatically. The image is for Linux x86-64; GPU execution requires an NVIDIA GPU with Docker GPU support.
 
-	~~~
-	singularity shell --cleanenv --nv \
-	 -B ~/training_data/:/LOD_Brain/data/ \
-	 -B ~/src/:/source/ \
-	 -B ~/output/:/output/ \
-	LOD_brain.simg bash
-	
-	export WANDB_DIR='/output/multi_data/'
-	cd /source/
+From the repository root (`LOD_infant`), build it:
 
-	python ./main.py --network.num_levels=2 --network.num_initial_filter=8 --network.num_blocks_per_level=3 --network.conv_block=Plain --network.downsampling_factor=4 --training.loss=per_channel_dice_loss --network.conv_repetition=False --network.bn=GN --data.Filename_csv=dataset_short_training_a+a_LODbrain.csv  --data.Path_in_csv=/LOD_Brain/data/analysis/csv/segmentation/ --network.num_classes=7
-	~~~	
-Please note that you must set up a wandb account and modify the project name in line 65 of `main.py`.
+```bash
+docker build --platform linux/amd64 -t lodi-infant:local .
+```
 
+The build checks script startup and loads the infant checkpoint without processing an MRI. You can also check the command after building:
 
+```bash
+docker run --rm lodi-infant:local --help
+```
 
+To process a directory of scans:
 
+```bash
+LODI_INPUT=/absolute/path/t1w_inputs
+LODI_OUTPUT=/absolute/path/results
+mkdir -p "$LODI_OUTPUT"
 
-## FAQ
+docker run --rm --gpus all \
+  -v "$LODI_INPUT:/data:ro" \
+  -v "$LODI_OUTPUT:/output" \
+  lodi-infant:local
+```
 
-A. If you get the error `ModuleNotFoundError: No module named 'tensorflow_addons'`
+For one scan, add `--vol_in /data/sub-01_T1w.nii.gz --out_folder /output` after the image name. The infant model remains selected.
 
-~~~
-$ singularity shell --cleanenv --nv LOD_Brain.simg
-$ python -m pip install tensorflow-addons
-~~~
+The base image's availability and configuration were checked. Docker build/run validation requires a Docker-enabled machine; it was not executed in the documentation-check environment.
 
+## 4. Singularity
 
+On a machine with the Docker image above and access to its running Docker daemon, convert it to a Singularity image:
 
+```bash
+singularity build LODi.sif docker-daemon:lodi-infant:local
+```
 
+You can then copy `LODi.sif` to your Linux GPU machine or cluster. Set the input and output paths, then run:
 
+```bash
+LODI_INPUT=/absolute/path/t1w_inputs
+LODI_OUTPUT=/absolute/path/results
+mkdir -p "$LODI_OUTPUT"
 
+singularity exec --cleanenv --nv \
+  -B "$LODI_INPUT:/data:ro" \
+  -B "$LODI_OUTPUT:/output" \
+  --pwd /source \
+  LODi.sif \
+  python /source/inference.py \
+  --training_name 1ftnu3f6 \
+  --vol_in /data \
+  --out_folder /output
+```
 
+For a startup check without processing an MRI, replace the arguments after `inference.py` with `--help`. Keep `--pwd /source`: it is needed for model discovery. The conversion syntax follows the [SingularityCE documentation](https://docs.sylabs.io/guides/latest/user-guide/singularity_and_docker.html#containers-cached-by-the-docker-daemon); conversion/execution was not tested here.
 
+## Output
 
+Results are saved in a timestamped folder, for example `results/testing_YYYY-MM-DD_HH-MM-SS/`:
 
+- `<input_name>_predicted_volume.nii.gz`: the segmentation.
+- `<input_name>_prob_map_volume.nii.gz`: the class maps saved with default postprocessing.
 
+| Label | Structure |
+| --- | --- |
+| 0 | Background |
+| 1 | White matter |
+| 2 | Ganglia |
+| 3 | Gray matter |
+| 4 | Ventricles |
+| 5 | Cerebellum |
+| 6 | Brain stem |
 
+The script crops/pads the input to **256 × 256 × 256** and converts it to LIA orientation. Outputs stay in that processed grid; they are not restored to the original image grid. Check that cropping does not remove brain tissue.
 
+Postprocessing is enabled by default. Leave it enabled: `--no_post` currently causes an error when the function returns. The saved class maps are smoothed/filtered and are not renormalized across classes.
 
-
-
-
-
-
-
-
-
-
-
-
-
+Full inference needs substantially more memory than the startup checks. Use a suitable GPU workstation or cluster for processing. The checks above verify dependency installation, script startup and infant checkpoint loading; they do not establish segmentation accuracy.
