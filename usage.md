@@ -33,9 +33,10 @@ Run these commands from `LODi/src`:
 python -m pip check
 python inference.py --help
 python -c "from inference import load_training_model; model, _ = load_training_model('1ftnu3f6'); print('Infant model loaded:', model.input_shape, model.output_shape)"
+python -m unittest discover -s tests -v
 ```
 
-The final command should print input shape `(None, 256, 256, 256, 1)` and output shape `(None, 256, 256, 256, 7)`. It loads the infant checkpoint without running a segmentation. These installation and model-loading checks were completed with Python 3.8.20 on Linux x86-64.
+The model-loading command should print input shape `(None, 256, 256, 256, 1)` and output shape `(None, 256, 256, 256, 7)`. The tests use small synthetic data to check control flow and image coordinates. These checks do not run a segmentation and were completed with Python 3.8.20 on Linux x86-64.
 
 ## 2. Run the infant model
 
@@ -50,7 +51,7 @@ python inference.py \
 
 For several scans, replace `--vol_in` with a directory containing your T1w `.nii.gz` files. Subdirectories are searched too. Use unique filenames and keep the output folder outside the input directory.
 
-**Keep `--training_name 1ftnu3f6` in the source command:** the current script defaults to the adult model if this option is omitted. Run from `LODi/src` so the script can find `../trained_model/1ftnu3f6`.
+The script defaults to the infant model; the command above makes the choice explicit with `--training_name 1ftnu3f6`. Run from `LODi/src` so the script can find `../trained_model/1ftnu3f6`.
 
 ## 3. Docker
 
@@ -65,7 +66,7 @@ docker build --platform linux/amd64 -t lodi-infant:local .
 The build checks script startup and loads the infant checkpoint without processing an MRI. You can also check the command after building:
 
 ```bash
-docker run --rm lodi-infant:local --help
+docker run --rm --platform linux/amd64 lodi-infant:local --help
 ```
 
 To process a directory of scans:
@@ -132,6 +133,6 @@ Results are saved in a timestamped folder, for example `results/testing_YYYY-MM-
 
 The script crops/pads the input to **256 × 256 × 256** and converts it to LIA orientation. Outputs stay in that processed grid; they are not restored to the original image grid. Check that cropping does not remove brain tissue.
 
-Postprocessing is enabled by default. Leave it enabled: `--no_post` currently causes an error when the function returns. The saved class maps are smoothed/filtered and are not renormalized across classes.
+Postprocessing is enabled by default. Use `--no_post` to disable it; only the segmentation is then saved. The class maps saved with default postprocessing are smoothed/filtered and are not renormalized across classes.
 
 Full inference needs substantially more memory than the startup checks. Use a suitable GPU workstation or cluster for processing. The checks above verify dependency installation, script startup and infant checkpoint loading; they do not establish segmentation accuracy.
