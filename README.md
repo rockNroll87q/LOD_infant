@@ -1,71 +1,78 @@
-# LOD_infant
-Infant brain segmentation with LOD Brain
+# LODi: infant brain segmentation
 
+LODi segments T1-weighted infant brain MRI using the supplied **infant model, `1ftnu3f6`**.
 
-# <p align="center">LODi</p>
+Implementation of [Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation](https://arxiv.org/abs/2510.09306).
 
-
-Visit the [Project page](https://rocknroll87q.github.io/LOD_infant/).
-
-## Description
-
-Implementation of the paper "Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation ([link](https://github.com/rockNroll87q/LOD_infant/)).
+[Project page](https://rocknroll87q.github.io/LOD_infant/)
 
 <p align="center">
-<img src="LODi/misc/fig2.png" width="700" />  
+  <img src="LODi/misc/fig2.png" width="700" alt="Overview of the LODi framework" />
 </p>
-
-This repository includes: 
-
-* The trained model in `/trained_model/1ftnu3f6/`
-* A notebook for testing the model on a new data
-* A `src` folder with the code for training a new model
 
 ## Usage
 
-Visit the relative [page](https://rocknroll87q.github.io/LOD_infant/usage) to learn how to use `CEREBRUM-7T` from source code, docker, or singularity.
+See the [usage page](https://rocknroll87q.github.io/LOD_infant/usage) for installation and inference instructions.
 
-## Data
+## Repository contents and data
 
-Visit the relative [page](https://rocknroll87q.github.io/LOD_infant/data) for all the information needed about the data.
+- `LODi/src/inference.py`: command-line inference.
+- `LODi/trained_model/1ftnu3f6/`: infant checkpoint and configuration.
+- `LODi/trained_model/7im5hf6z/`: adult checkpoint used for pretraining.
+- `LODi/src/main.py` and `LODi/src/LODi/`: research training code and shared modules.
+- `data_processing/` and `iSeg19/`: research data preparation and experiment scripts.
 
+Training datasets are obtained separately; see the [paper](https://arxiv.org/abs/2510.09306) for details. Training scripts retain experiment-specific paths and are not a portable training tutorial.
 
-## GT
+### Reference labels with FreeSurfer Infant
 
-The docker `rocknroll87q/dockerinfant:latest` contains the code to run FreeSurfer Infant version 20200205.
-To run with:
+The separate `rocknroll87q/dockerinfant:latest` image runs FreeSurfer Infant version 20200205 for reference-label generation. It is optional and is not required to run the pretrained LODi model.
 
-~~~
+Place a scan at `/absolute/path/subjects/sub-01/mprage.nii.gz`, then run, replacing `6` with the infant's age in months:
+
+```bash
 docker run --rm -i \
-    -v "{/where_data_is/}:/data/" \
-    --env SUBJECTS_DIR=/data/ \
-    rocknroll87q/dockerinfant:latest \
-    infant_recon_all --s {T1w_file_name} --age {age_in_months}
-~~~
+  -v "/absolute/path/subjects:/data" \
+  --env SUBJECTS_DIR=/data \
+  rocknroll87q/dockerinfant:latest \
+  infant_recon_all --s sub-01 --age 6
+```
 
-The docker expect a folder in `{/where_data_is/}` with the name of the T1w (i.e., `{T1w_file_name}`) and inside the T1w file called `mprage.nii.gz`.
+Conversion of FreeSurfer output to the seven LODi labels is a separate research-data step.
+
+## Verification
+
+Dependency installation, CLI startup and infant checkpoint loading were checked with Python 3.8.20 on Linux x86-64. Small synthetic regression tests check inference control flow and cropping coordinates without running the neural network:
+
+```bash
+# From LODi/src, with the environment activated:
+python -m unittest discover -s tests -v
+```
+
+The Dockerfile and container paths were inspected; Docker and Singularity build/run checks were not executed because their engines were unavailable. Full segmentation and segmentation accuracy were not evaluated by these setup checks.
 
 ## Authors
 
-[Michele Svanera](https://github.com/rockNroll87q)
-&
-[Alemu Sisay Nigru](https://github.com/AlexSisay)
-
+[Michele Svanera](https://github.com/rockNroll87q) and [Alemu Sisay Nigru](https://github.com/AlexSisay).
 
 ## Citation
 
-If you find this code useful in your research, please consider citing our paper:
+If you use this code, please cite:
 
-Nigru, AS., Svanera, M., Dibble, A., Dalby C.,  Savardi, M., Benini, S. (2026). Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation, https://arxiv.org/abs/2510.09306
+Nigru, A. S., Svanera, M., Dibble, A., Dalby, C., Savardi, M., and Benini, S. (2025). *Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation*. [arXiv:2510.09306](https://arxiv.org/abs/2510.09306).
 
-```
-@misc{nigru2026rewiringdevelopmentbrainsegmentation,
-      title={Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation}, 
-      author={Alemu Sisay Nigru and Michele Svanera and Austin Dibble and Connor Dalby and Mattia Savardi and Sergio Benini},
-      year={2026},
-      eprint={2510.09306},
-      archivePrefix={arXiv},
-      primaryClass={eess.IV},
-      url={https://arxiv.org/abs/2510.09306}, 
+```bibtex
+@misc{nigru2025rewiringdevelopmentbrainsegmentation,
+  title={Rewiring Development in Brain Segmentation: Leveraging Adult Brain Priors for Enhancing Infant MRI Segmentation},
+  author={Alemu Sisay Nigru and Michele Svanera and Austin Dibble and Connor Dalby and Mattia Savardi and Sergio Benini},
+  year={2025},
+  eprint={2510.09306},
+  archivePrefix={arXiv},
+  primaryClass={eess.IV},
+  url={https://arxiv.org/abs/2510.09306}
 }
 ```
+
+## License
+
+[MIT](LICENSE).

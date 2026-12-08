@@ -127,7 +127,7 @@ def pad_volume(vol_in, pad_size=Shape_needed):
     
     
 def preprocessing_t1w(X_path, path_out='/output/'):
-    ''' This function checks if modification on orientation and shape were made and restore the orginals. '''
+    ''' Crop/pad a T1w to Shape_needed and conform to LIA; keep that output grid. '''
 
     # Load the volume
     i_X = nib.load(X_path)
@@ -152,12 +152,8 @@ def preprocessing_t1w(X_path, path_out='/output/'):
     # Deal with volumes bigger than 'Shape_needed' (ex. (300, 320, 208))
     if any(vol_info['shape'][i] > Shape_needed[i] for i in range(3)):
     
-        # Find the new shape and find the new transformation
+        # Crop only the high-index ends: voxel (0, 0, 0) keeps its world position.
         new_shape = [min([Shape_needed[i], vol_info['shape'][i]]) for i in range(3)]
-        padding_removed = tuple([vol_info['shape'][i] - new_shape[i]  for i in range(3)])
-        new_transform = np.eye(4)
-        new_transform[0:3, -1] = [-i for i in padding_removed]
-        vol_info['affine'] = vol_info['affine'] @ np.linalg.inv(new_transform)
 
         # Apply to data and save
         i_X_data = i_X.get_fdata()[:new_shape[0], :new_shape[1], :new_shape[2]]
@@ -239,7 +235,7 @@ def predict_volume(model, X_path, out_dir, normalisation_type, save_prob_map=Fal
     return i_fullfilename_pred
 
 
-def load_training_model(model_keyword: str = '7im5hf6z'):
+def load_training_model(model_keyword: str = '1ftnu3f6'):
     """ 
     Search through the folders in 'Path_in_models' and returns the model path.
 
@@ -285,6 +281,14 @@ def load_training_model(model_keyword: str = '7im5hf6z'):
 def inference_on_volume(training_name, vol_in, out_folder, POST_PROCESSING, print_outcome=True, save_T1w=False):
     start_time = time.time()
 
+    # Discover inputs before loading a model or creating an output directory.
+    if os.path.isdir(vol_in):
+        all_anat = findListOfAnatomical(vol_in)
+        if not all_anat:
+            raise ValueError(f'No .nii.gz input images found in directory: {vol_in}')
+    else:
+        all_anat = [vol_in]
+
     # Search the folder and load the model
     model, normalisation_type = load_training_model(model_keyword = training_name)
 
@@ -298,12 +302,6 @@ def inference_on_volume(training_name, vol_in, out_folder, POST_PROCESSING, prin
     except:
         pass
 
-    # Check if 'vol_in' is a path or a file
-    if os.path.isdir(vol_in):        
-        all_anat = findListOfAnatomical(vol_in)
-    else:
-        all_anat = [vol_in]
-
     # Predict and save the volumes
     for i_anat in all_anat:
         # Prediction
@@ -312,7 +310,8 @@ def inference_on_volume(training_name, vol_in, out_folder, POST_PROCESSING, prin
         if POST_PROCESSING:
 
             # Change and save probability map
-            prob_map_path = i_pred_path.replace('predicted', 'prob_map')        # Load 'prob_map_volume.nii.gz'
+            # Replace only the output suffix; subject/directory names may contain 'predicted'.
+            prob_map_path = i_pred_path[:-len('_predicted_volume.nii.gz')] + '_prob_map_volume.nii.gz'
             prob_map = nib.load(prob_map_path)
             prob_map_data = prob_map.get_fdata()
 
@@ -332,6 +331,9 @@ def inference_on_volume(training_name, vol_in, out_folder, POST_PROCESSING, prin
             gt_pp = np.argmax(prob_map_data, axis=-1)
             pred_mask_pp = nib.Nifti1Image(gt_pp, affine=pred_mask.header.get_sform(), header=pred_mask.header)
             nib.save(pred_mask_pp, i_pred_path)
+        else:
+            # Return the raw saved segmentation when post-processing is disabled.
+            gt_pp = np.asarray(nib.load(i_pred_path).dataobj)
 
     if print_outcome:
         print('\n** Done! Total time (' + str(len(all_anat)) + ' vols.): ' + str(timedelta(seconds=(time.time() - start_time))) + ' (hh:mm:ss.ms) **\n')
@@ -343,7 +345,7 @@ if __name__ == '__main__':
     # Argument parsing
     parser = argparse.ArgumentParser(description='Inference on a single volume')
 
-    parser.add_argument('--training_name', default='7im5hf6z', type=str, help='Trained model')
+    parser.add_argument('--training_name', default='1ftnu3f6', type=str, help='Trained model (default: LODi infant)')
     parser.add_argument('--vol_in', type=str, default='/data/', help='Volume to test or folder')
     parser.add_argument('--out_folder', default=Path_out_dir, type=str, help='Output folder')
     # parser.add_argument('--prob_maps', type=bool, default=False, help='Probability maps in output: yes or no')
@@ -362,7 +364,7 @@ if __name__ == '__main__':
 
 
 ## Example
-training_name = '7im5hf6z'
+training_name = '1ftnu3f6'
 vol_in = '/data/'#sub-01_T1w.nii.gz'
 POST_PROCESSING = True
 out_folder = Path_out_dir
